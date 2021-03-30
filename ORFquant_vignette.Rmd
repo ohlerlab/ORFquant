@@ -25,6 +25,9 @@ As a first step, let's load the package:
 
 ```{r load_lib}
 suppressPackageStartupMessages(library("ORFquant"))
+download_testfile = function(filename){
+    download.file(paste0("http://bimsbstatic.mdc-berlin.de/ohler/dharnet/riboseqc_testfiles/",filename),destfile = filename)
+}
 ```
 
 
@@ -33,8 +36,8 @@ suppressPackageStartupMessages(library("ORFquant"))
 As in the *Ribo-seQC* package [2] (https://github.com/lcalviell/Ribo-seQC), we use a .gtf file and a .2bit file to create a comprehensive list of annotated transcript and genomic features. Let's now download annotation for *Homo sapiens*: a subset of the GENCODE 25 annotation (https://www.gencodegenes.org/human/release_25.html) and the corresponding genome sequences.
 
 ```{r create_dirs_hum}
-download.file("https://drive.google.com/uc?export=download&id=1n6UA5cSz6djx0dY_7sI57177T-kyZhhT",destfile = "test_human.2bit")
-download.file("https://drive.google.com/uc?export=download&id=19Am9-iMEyB-AcIsVRdIqrF-BVdQYrcaI",destfile = "test_human.gtf")
+download_testfile("test_human.fa")
+download_testfile("test_human.gtf")
 ```
 
 
@@ -45,8 +48,8 @@ Moreover, such function reads a genome file in *.2bit* to forge a *BSgenome* pac
 
 
 ```{r create_annot_hum}
-prepare_annotation_files(annotation_directory = ".",
-                         twobit_file = "test_human.2bit",
+prepare_annotation_files(annotation_directory = "./anno",
+                         genome_seq = "test_human.fa",
                          gtf_file = "test_human.gtf",scientific_name = "Human.test",
                          annotation_name = "genc25_22M",export_bed_tables_TxDb = F,forge_BSgenome = T,create_TxDb = T)
 ```
@@ -123,15 +126,15 @@ Let's now download a subset of a Ribo-seq dataset in HEK293 cells [3].
 
 
 ```{r prepare_1}
-download.file("https://ucsf.box.com/shared/static/g9uupr9c4is54e5cygcdzumh4jl915zo.bam",destfile = "test_human_hek.bam")
+download_testfile("test_human_hek.bam")
+download_testfile("hek_offsets.txt")
 ```
 
 There are two ways to prepare the input file for *ORFquant*: the recommended one is to use *Ribo-seQC* [2], which automatically output a "*for_ORFquant" file together with many other statistics about the alignment.
 As an alternative, we can use the *prepare_for_ORFquant* function, supplied with the bam file together with a text file specifying read lengths and cutoffs to use (as well as information about their possible organelle of origin [2]):
 
 ```{r prepare2}
-download.file("https://drive.google.com/uc?export=download&id=1cszfwJKiTeQMK-G4_R5KOt8rWoFrV-R_",destfile ="instructions_hektest.txt")
-prepare_for_ORFquant(annotation_file = "test_human.gtf_Rannot",bam_file = "test_human_hek.bam",path_to_rl_cutoff_file = "instructions_hektest.txt")
+prepare_for_ORFquant(annotation_file = "test_human.gtf_Rannot",bam_file = "test_human_hek.bam",path_to_rl_cutoff_file = "hek_offsets.txt")
 ```
 
 Additionally, users can input their custom P_sites track using other options in the *prepare_for_ORFquant* function.
@@ -143,9 +146,10 @@ ORFquant can be run on a specific list of genes, or (**recommended!**) on the en
 
 **NOTE:** We recommend to run ORFquant on an HPC cluster. On average, using 6 cores with 20G of RAM will take ~10 hours to run the pipeline on the entire transcriptome.
 
+
 ```{r run_1}
 download.file("https://bimsbstatic.mdc-berlin.de/ohler/Lorenzo/tests_packages/HEK293_Aligned.sortedByCoord.out.bam_for_ORFquant",destfile = "HEK293_for_ORFquant")
-run_ORFquant(for_ORFquant_file = "HEK293_for_ORFquant",
+run_ORFquant(for_ORFquant_file = "./HEK293_for_ORFquant",
            annotation_file = "test_human.gtf_Rannot",n_cores = 1,gene_name =c("MIEF1","IL17RA"))
 ```
 
@@ -196,8 +200,8 @@ Summary plots can be obtained from the full (run on the entire transcriptome) OR
 Let's download the ORFquant output and the full annotation for the entire HEK293 dataset [3].
 
 ```{r summary1}
-download.file("https://bimsbstatic.mdc-berlin.de/ohler/Lorenzo/tests_packages/HEK293_T_final_ORFquant_results",destfile = "HEK293_final_ORFquant_results")
-download.file("https://bimsbstatic.mdc-berlin.de/ohler/Lorenzo/tests_packages/gencode.v25.annotation.gtf_Rannot",destfile = "full_annotation_genc25_Rannot")
+download_testfile("HEK293_final_ORFquant_results")
+download_testfile("full_annotation_genc25_Rannot")
 ```
 
 we can create summary plots (showing number of detected ORFs for different gene biotypes, statistics on ORF quantifications etc..) in *.pdf* format using:

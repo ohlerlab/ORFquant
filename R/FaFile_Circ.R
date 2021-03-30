@@ -152,7 +152,3 @@ setMethod('getSeq','FaFile_Circ', function (x, ...){
    }
    do.call(.local,c(list(x=x), dots))
 })
-
-
-
-

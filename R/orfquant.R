@@ -3426,11 +3426,11 @@ prepare_annotation_files<-function(annotation_directory,twobit_file=NULL,gtf_fil
         forge_BSgenome=FALSE
         message('fasta file passed - cancelling BSgenome creation')
     }
-  
+    
     DEFAULT_CIRC_SEQS <- unique(c("chrM","MT","MtDNA","mit","Mito","mitochondrion",
                                   "dmel_mitochondrion_genome","Pltd","ChrC","Pt","chloroplast",
                                   "Chloro","2micron","2-micron","2uM",
-                                  "Mt", "NC_001879.2", "NC_006581.1","ChrM","mitochondrion_genome"))
+                                  "Mt", "NC_001879.2", "NC_006581.1","ChrM","mitochondrion_genome"),circ_chroms)
 
     #adjust variable names (some chars not permitted)
     annotation_name<-gsub(annotation_name,pattern = "_",replacement = "")
@@ -5775,7 +5775,10 @@ create_ORFquant_html_report <- function(input_files, input_sample_names, output_
 #' @param bam_files bam files, (or pre-processed bam data from RiboseQC) to be plotted
 #' @param plotfile the file into which the plot will be saved as a pdf
 #' @return returns the value of plotfile if successfull.
+#' @importFrom tidyverse "%>%"
+#' @import Gviz
 #' @export
+#' 
 plot_orfquant_locus<-function(locus,orfquant_results, bam_files=NULL,plotfile='locusplot.pdf', col ='green' ){
     
     if(!is.null(orfquant_results$psite_data_file)){stop("this object looks like it's form an old version of ORFquant, it doesn't list the psite data file")}
@@ -5812,7 +5815,7 @@ plot_orfquant_locus<-function(locus,orfquant_results, bam_files=NULL,plotfile='l
     orfscores<- orfquantgr$feature%>%unique%>%setNames(match(.,orfs_quantified_gen$ORF_id_tr)%>%orfs_quantified_gen[[quantcol]][.],.)
     orfcols <- orfscores%>%{./max(na.omit(.))}%>%
         c(0,.)%>%
-        map_chr(~possibly(rgb,'white')(0,.,0))%>%setNames(c('0',orfquantgr$feature%>%unique))
+        vapply(function(.)possibly(rgb,'white')(0,.,0),'foo')%>%setNames(c('0',orfquantgr$feature%>%unique))
     ###Define non selected
     disctxs<-anno$txs_gene[selgene]%>%unlist%>%.$tx_name%>%unique%>%setdiff(seltxs)
     disc_orfquantgr <- anno$cds_txs_coords%>%
@@ -5833,7 +5836,7 @@ plot_orfquant_locus<-function(locus,orfquant_results, bam_files=NULL,plotfile='l
     disc_orfquantgr$symbol = discORFnames[disc_orfquantgr$transcript]
     fakejreads <- riboseqcoutput$junctions%>%subset(any(gene_id==selgene))%>%resize(width(.)+2,'center')%>%
         {.$cigar <- paste0('1M',width(.)-2,'N','1M');.}
-    fakejreads <- fakejreads[map2(seq_along(fakejreads[]),fakejreads$reads,rep)%>%unlist]
+    fakejreads <- fakejreads[mapply(seq_along(fakejreads[]),fakejreads$reads,FUN=rep)%>%unlist]
     ncols <- 2
     nrows <- 1
     orfcols <- orfcols[order(-orfscores[names(orfcols)])]
